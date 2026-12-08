@@ -1,11 +1,11 @@
 {
-  "token": "",
-  "mine": "",
-  "pyre": "",
-  "marks": "",
-  "vesting": "",
-  "lpTokenId": "",
-  "lpBurnTx": "",
-  "deployTx": "",
-  "deployedAt": ""
+  "token": "0x0f9edF936d50909326B44731eB1f93ED243f4570",
+  "mine": "0x785A977119fA5c14F785Aa8655C7D901a8FB32Aa",
+  "pyre": "0xE3a9A96A4159910B8ac61199D05ad789b55445d4",
+  "marks": "0x4071994ffaa45a25258cb33eECC452dc4bd42953",
+  "vesting": "0x292b5490Cc35f6782CC5D605C4FF2C7bF477dEE6",
+  "lpTokenId": "6859454",
+  "lpBurnTx": "0xdf6e1c18ed4bef9897871f709961dff76c41a05e4ee803c5e1d2b7ca684f7bd9",
+  "deployTx": "0xe86bac4caf3d5d0ae6172a1018144bd2124b06e9febc23be5b22b49fb2d28dec",
+  "deployedAt": "2026-12-08T23:10:44.000Z"
 }
