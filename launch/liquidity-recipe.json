@@ -1,6 +1,6 @@
 {
   "chainId": 8453,
-  "sender": "0xC7877934601C38c1A95DF130dBCd7d9898c55e49",
+  "sender": "0x25020C54Ac12dB60A7fd739f80DB3da087f5868A",
   "parameters": {
     "LP_TOKENS": "3500000000000000000000000",
     "LP_ETH": "250000000000000000",
@@ -30,27 +30,34 @@
     "note": "In dataTemplate every placeholder stands for one 32-byte ABI word: left-pad the value to 64 hex chars (addresses: 24 zeros + 40 hex; negative int24 -887200 is two's complement = ffff\u2026f27560)."
   },
   "ordering": {
-    "rule": "Uniswap sorts by address: token0 = min(TOKEN, WETH), token1 = max(TOKEN, WETH). WETH is 0x4200\u20260006, so TOKEN is token1 iff TOKEN > 0x4200000000000000000000000000000000000006 as a 160-bit integer (true for roughly 3/4 of addresses, and true for the predicted address 0xDfBd\u20266064).",
-    "sqrtPriceX96": "sqrtPriceX96 = floor(sqrt(amount1 / amount0) * 2^96) = isqrt((amount1 << 192) / amount0), with amount0/amount1 in token0/token1 order. This is exactly XebbLiquidity.sqrtPriceX96(amount0, amount1) in script/Liquidity.s.sol.",
+    "rule": "Uniswap sorts by address: token0 = min(TOKEN, WETH), token1 = max(TOKEN, WETH). WETH is 0x4200\u20260006, so TOKEN is token1 iff TOKEN > 0x4200000000000000000000000000000000000006 as a 160-bit integer (roughly 3/4 of addresses), otherwise TOKEN is token0. The token address depends on the sender's nonce at deploy time, which is not fixed, so BOTH orderings can happen: decide from the deploy receipt's contractAddress at runtime, never from a constant.",
+    "sqrtPriceX96": "sqrtPriceX96 = floor(sqrt(amount1 / amount0) * 2^96) = isqrt((amount1 << 192) / amount0), with amount0/amount1 in token0/token1 order. This is exactly XebbLiquidity.sqrtPriceX96For(amount0, amount1) in script/Liquidity.s.sol.",
+    "sqrtPriceX96ByOrdering": {
+      "note": "With LP_TOKENS and LP_ETH fixed there are exactly two possible values (same price, 14,000,000 XEBB per ETH, expressed in either direction). The wizard can assert its computed value equals the one matching the ordering.",
+      "tokenIsToken1 (TOKEN > WETH)": "296444639512023442986825350815037",
+      "tokenIsToken0 (TOKEN < WETH)": "21174617108001674499058953"
+    },
     "js": "launch/liquidity-math.mjs (BigInt; run `node launch/liquidity-math.mjs <token> <lpTokens> <lpEthWei>` for a JSON of token0, token1, amount0, amount1, sqrtPriceX96)",
     "jsInline": "const sqrtPriceX96=(a0,a1)=>{const n=(a1<<192n)/a0;let x=n,y=(x+1n)>>1n;while(y<x){x=y;y=(x+n/x)>>1n;}return x;}; const tokenIsToken1=BigInt(token)>BigInt(WETH); const [t0,t1,a0,a1]=tokenIsToken1?[WETH,token,LP_ETH,LP_TOKENS]:[token,WETH,LP_TOKENS,LP_ETH];",
+    "exampleNote": "EXAMPLE ONLY: values from the fork replay, where the treasury nonce was 105 and the token landed at 0x0f9edF936d50909326B44731eB1f93ED243f4570 (token0). A different nonce gives a different address and possibly the other ordering. All exampleData fields in steps are from the same replay.",
     "exampleForPredictedAddress": {
-      "tokenIs0": false,
-      "token0": "0x4200000000000000000000000000000000000006",
-      "token1": "0xDfBd0f10397B0b994775d7A95601641570da6064",
-      "amount0": "250000000000000000",
-      "amount1": "3500000000000000000000000",
-      "sqrtPriceX96": "296444639512023442986825350815037"
+      "tokenIs0": true,
+      "token0": "0x0f9edF936d50909326B44731eB1f93ED243f4570",
+      "token1": "0x4200000000000000000000000000000000000006",
+      "amount0": "3500000000000000000000000",
+      "amount1": "250000000000000000",
+      "sqrtPriceX96": "21174617108001674499058953"
     }
   },
   "tokenId": {
     "how": "In the mint receipt, find the log with address == NonfungiblePositionManager, topics[0] == Transfer(address,address,uint256) = 0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef and topics[1] == 0x000\u2026000 (from = zero address). tokenId = BigInt(topics[3]). Alternative: decode the IncreaseLiquidity(uint256 indexed tokenId,\u2026) log (topic 0x3067048beee31b25b2f1681f88dac838c8bba36af25bfb2b7cf7473a5847e35f), or decode the mint return data (tokenId, liquidity, amount0, amount1) from eth_call simulation.",
-    "exampleTokenIdOnFork": "6858696"
+    "exampleTokenIdOnFork": "6859127"
   },
   "deadlineRule": "deadline = current block timestamp + 900 s. Compute right before sending the mint tx; if the user is slow to sign, rebuild the calldata (the NPM reverts with 'Transaction too old').",
-  "slippageRule": "amount0Min = amount0 * 9900 / 10000, amount1Min = amount1 * 9900 / 10000 (1% floor, integer math). Since the pool is created and initialized in the previous step at exactly this price and has no other liquidity, the mint uses \u2248100% of both amounts (fork: 3,499,999.999999999999996443 XEBB + 0.24999999999999995 WETH; dust of 3,557 wei XEBB and ~50 wei WETH stays in the wallet).",
+  "slippageRule": "amount0Min = amount0 * 9900 / 10000, amount1Min = amount1 * 9900 / 10000 (1% floor, integer math). Since the pool is created and initialized in the previous step at exactly this price and has no other liquidity, the mint uses \u2248100% of both amounts (fork replay: 3,499,999.999999999999996443 XEBB + 0.24999999999999995 WETH used; dust of 3,557 wei XEBB and 50 wei WETH stays in the wallet; the exact dust depends on the token ordering).",
   "preconditions": [
     "Xebbcoin deployed, treasury balanceOf == LP_TOKENS (3.5M liquid)",
+    "{{TOKEN}} is the contractAddress from the deploy receipt (not a pre-computed constant)",
     "wallet ETH \u2265 0.25 + fees (see ethNeeded)",
     "steps are sent strictly in order, each after the previous receipt has status 1"
   ],
@@ -67,7 +74,7 @@
       "gasEstimate": {
         "forkGasUsed": 44866,
         "suggestedGasLimit": 56082,
-        "l1DataFeeWeiAtFork": 1592340878
+        "l1DataFeeWeiAtFork": 1503834094
       }
     },
     {
@@ -85,7 +92,7 @@
       "gasEstimate": {
         "forkGasUsed": 46426,
         "suggestedGasLimit": 58032,
-        "l1DataFeeWeiAtFork": 1592340878
+        "l1DataFeeWeiAtFork": 1503834094
       }
     },
     {
@@ -103,7 +110,7 @@
       "gasEstimate": {
         "forkGasUsed": 46031,
         "suggestedGasLimit": 57538,
-        "l1DataFeeWeiAtFork": 1592340878
+        "l1DataFeeWeiAtFork": 1503834094
       }
     },
     {
@@ -119,11 +126,11 @@
         "{{SQRT_PRICE_X96}}"
       ],
       "dataTemplate": "0x13ead562{{TOKEN0}}{{TOKEN1}}0000000000000000000000000000000000000000000000000000000000002710{{SQRT_PRICE_X96}}",
-      "exampleData": "0x13ead5620000000000000000000000004200000000000000000000000000000000000006000000000000000000000000dfbd0f10397b0b994775d7a95601641570da606400000000000000000000000000000000000000000000000000000000000027100000000000000000000000000000000000000e9da84a7fe6e6b4c9ae36329d3d",
+      "exampleData": "0x13ead5620000000000000000000000000f9edf936d50909326b44731eb1f93ed243f4570000000000000000000000000420000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000027100000000000000000000000000000000000000000001183e64b22f5ed596ded09",
       "gasEstimate": {
-        "forkGasUsed": 4613559,
-        "suggestedGasLimit": 5766948,
-        "l1DataFeeWeiAtFork": 1592340878
+        "forkGasUsed": 4613463,
+        "suggestedGasLimit": 5766828,
+        "l1DataFeeWeiAtFork": 1503834094
       },
       "returns": "address pool (also readable via UniswapV3Factory.getPool(TOKEN, WETH, 10000))"
     },
@@ -144,21 +151,21 @@
           "amount1Desired": "{{AMOUNT1}}",
           "amount0Min": "{{AMOUNT0_MIN}}",
           "amount1Min": "{{AMOUNT1_MIN}}",
-          "recipient": "0xC7877934601C38c1A95DF130dBCd7d9898c55e49",
+          "recipient": "0x25020C54Ac12dB60A7fd739f80DB3da087f5868A",
           "deadline": "{{DEADLINE}}"
         }
       ],
-      "dataTemplate": "0x88316456{{TOKEN0}}{{TOKEN1}}0000000000000000000000000000000000000000000000000000000000002710fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2766000000000000000000000000000000000000000000000000000000000000d89a0{{AMOUNT0}}{{AMOUNT1}}{{AMOUNT0_MIN}}{{AMOUNT1_MIN}}000000000000000000000000c7877934601c38c1a95df130dbcd7d9898c55e49{{DEADLINE}}",
+      "dataTemplate": "0x88316456{{TOKEN0}}{{TOKEN1}}0000000000000000000000000000000000000000000000000000000000002710fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2766000000000000000000000000000000000000000000000000000000000000d89a0{{AMOUNT0}}{{AMOUNT1}}{{AMOUNT0_MIN}}{{AMOUNT1_MIN}}00000000000000000000000025020c54ac12db60a7fd739f80db3da087f5868a{{DEADLINE}}",
       "exampleArgs": {
-        "amount0Min": "247500000000000000",
-        "amount1Min": "3465000000000000000000000",
-        "deadline": 1796765542
+        "amount0Min": "3465000000000000000000000",
+        "amount1Min": "247500000000000000",
+        "deadline": 1796768272
       },
-      "exampleData": "0x883164560000000000000000000000004200000000000000000000000000000000000006000000000000000000000000dfbd0f10397b0b994775d7a95601641570da60640000000000000000000000000000000000000000000000000000000000002710fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2766000000000000000000000000000000000000000000000000000000000000d89a000000000000000000000000000000000000000000000000003782dace9d9000000000000000000000000000000000000000000000002e5276153cd3fb3800000000000000000000000000000000000000000000000000000036f4bf04de8c00000000000000000000000000000000000000000000002ddbe06c10b3243a00000000000000000000000000000c7877934601c38c1a95df130dbcd7d9898c55e49000000000000000000000000000000000000000000000000000000006b187766",
+      "exampleData": "0x883164560000000000000000000000000f9edf936d50909326b44731eb1f93ed243f457000000000000000000000000042000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000002710fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2766000000000000000000000000000000000000000000000000000000000000d89a000000000000000000000000000000000000000000002e5276153cd3fb380000000000000000000000000000000000000000000000000000003782dace9d9000000000000000000000000000000000000000000000002ddbe06c10b3243a00000000000000000000000000000000000000000000000000000036f4bf04de8c00000000000000000000000000025020c54ac12db60a7fd739f80db3da087f5868a000000000000000000000000000000000000000000000000000000006b188210",
       "gasEstimate": {
-        "forkGasUsed": 597242,
-        "suggestedGasLimit": 746552,
-        "l1DataFeeWeiAtFork": 2332196589
+        "forkGasUsed": 596931,
+        "suggestedGasLimit": 746163,
+        "l1DataFeeWeiAtFork": 2227725688
       },
       "returns": "(uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1); read tokenId from the Transfer log (see tokenId)"
     },
@@ -169,16 +176,16 @@
       "value": "0",
       "function": "safeTransferFrom(address,address,uint256)",
       "args": [
-        "0xC7877934601C38c1A95DF130dBCd7d9898c55e49",
+        "0x25020C54Ac12dB60A7fd739f80DB3da087f5868A",
         "0x000000000000000000000000000000000000dEaD",
         "{{TOKEN_ID}}"
       ],
-      "dataTemplate": "0x42842e0e000000000000000000000000c7877934601c38c1a95df130dbcd7d9898c55e49000000000000000000000000000000000000000000000000000000000000dead{{TOKEN_ID}}",
-      "exampleData": "0x42842e0e000000000000000000000000c7877934601c38c1a95df130dbcd7d9898c55e49000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000068a7c8",
+      "dataTemplate": "0x42842e0e00000000000000000000000025020c54ac12db60a7fd739f80db3da087f5868a000000000000000000000000000000000000000000000000000000000000dead{{TOKEN_ID}}",
+      "exampleData": "0x42842e0e00000000000000000000000025020c54ac12db60a7fd739f80db3da087f5868a000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000000000000000000000000000000000000068a977",
       "gasEstimate": {
         "forkGasUsed": 95316,
         "suggestedGasLimit": 119145,
-        "l1DataFeeWeiAtFork": 1592340878
+        "l1DataFeeWeiAtFork": 1503834094
       },
       "postcheck": "NonfungiblePositionManager.ownerOf(tokenId) == 0x\u2026dEaD; Xebbcoin.balanceOf(treasury) is dust (< 1e4 wei)"
     }
@@ -192,12 +199,12 @@
     "script": "launch/fork-replay.sh",
     "results": "launch/fork-replay-results.json",
     "foundryTest": "test/Launch.fork.t.sol",
-    "totalGasUsedAllSteps": 9314715,
+    "totalGasUsedAllSteps": 9314308,
     "ethNeeded": {
       "lpEth": "0.25",
-      "l2ExecutionFeeEth": "5.5596867485059e-05",
-      "l1DataFeeEth": "1.6548563085e-07",
-      "totalEth": "0.2500557623531159",
+      "l2ExecutionFeeEth": "5.5580123636051e-05",
+      "l1DataFeeEth": "1.5631263323e-07",
+      "totalEth": "0.25005573643626927",
       "recommendedWalletBalanceEth": "0.30"
     }
   }
