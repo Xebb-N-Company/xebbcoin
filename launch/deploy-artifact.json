@@ -894,7 +894,7 @@
       "sender": "0x25020C54Ac12dB60A7fd739f80DB3da087f5868A",
       "nonce": 105,
       "address": "0x0f9edF936d50909326B44731eB1f93ED243f4570",
-      "source": "treasury nonce observed on the Base fork at block 67884968"
+      "source": "treasury nonce observed on the Base fork at block 67898234"
     }
   },
   "abis": {
@@ -2242,17 +2242,17 @@
     "openzeppelin": "v5.1.0"
   },
   "estimatedGas": {
-    "source": "anvil fork of Base at block 67889287 (eth_sendTransaction from the impersonated treasury)",
+    "source": "anvil fork of Base at block 67898234 (eth_sendTransaction from the impersonated treasury)",
     "deployGasUsed": 3871275,
-    "liquidityGasUsed": 5443043,
-    "totalGasUsed": 9314318,
+    "liquidityGasUsed": 5443061,
+    "totalGasUsed": 9314336,
     "perStep": {
       "deploy Xebbcoin (raw creation tx)": 3871275,
-      "WETH deposit 0.19 ETH": 44866,
+      "WETH deposit 0.025 ETH": 44866,
       "approve XEBB to position manager": 46426,
       "approve WETH to position manager": 46031,
-      "createAndInitializePoolIfNecessary": 4613473,
-      "mint full-range position": 596931,
+      "createAndInitializePoolIfNecessary": 4613503,
+      "mint full-range position": 596919,
       "safeTransferFrom LP NFT to dead": 95316
     },
     "baseFeeWeiAtFork": 5000000,
