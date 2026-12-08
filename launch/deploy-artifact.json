@@ -2242,16 +2242,16 @@
     "openzeppelin": "v5.1.0"
   },
   "estimatedGas": {
-    "source": "anvil fork of Base at block 67884968 (eth_sendTransaction from the impersonated treasury)",
+    "source": "anvil fork of Base at block 67889287 (eth_sendTransaction from the impersonated treasury)",
     "deployGasUsed": 3871275,
-    "liquidityGasUsed": 5443033,
-    "totalGasUsed": 9314308,
+    "liquidityGasUsed": 5443043,
+    "totalGasUsed": 9314318,
     "perStep": {
       "deploy Xebbcoin (raw creation tx)": 3871275,
-      "WETH deposit 0.25 ETH": 44866,
+      "WETH deposit 0.19 ETH": 44866,
       "approve XEBB to position manager": 46426,
       "approve WETH to position manager": 46031,
-      "createAndInitializePoolIfNecessary": 4613463,
+      "createAndInitializePoolIfNecessary": 4613473,
       "mint full-range position": 596931,
       "safeTransferFrom LP NFT to dead": 95316
     },
