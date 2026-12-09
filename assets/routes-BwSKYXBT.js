@@ -1685,6 +1685,24 @@ async function luCatchUp(blockNumber) {
     await luSleep(700);
   }
 }
+/* The wallet can move to another account without this page hearing about it.
+ * Ask it (2.5 s at most) and refuse to send from an account it is not on. */
+async function luSameAccount(provider, from) {
+  let accts = null;
+  try {
+    accts = await Promise.race([
+      provider.request({ method: "eth_accounts" }),
+      luSleep(2500),
+    ]);
+  } catch {}
+  let now = Array.isArray(accts) && typeof accts[0] == "string" ? accts[0] : "";
+  if (now && now.toLowerCase() !== String(from).toLowerCase()) {
+    let short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+    throw Error(
+      `Your wallet is on ${short(now)}, but this page is connected as ${short(String(from))}. Nothing was sent. Reload the page, connect again, and check the address at the top right.`,
+    );
+  }
+}
 /* tx = { to?, data, value? }.  Estimates first (so a revert is reported
  * before the wallet opens), sends with eth_sendTransaction, reports the
  * hash through onHash the moment the wallet returns it, waits for the receipt. */
@@ -1693,6 +1711,7 @@ async function luSend(wallet, tx, opts = {}) {
     from = wallet.address;
   if (!provider || !from) throw Error("Connect a wallet first.");
   await luEnsureBase(provider);
+  await luSameAccount(provider, from);
   let value = tx.value ? BigInt(tx.value) : 0n,
     call = { account: from, data: tx.data, value };
   tx.to && (call.to = tx.to);
